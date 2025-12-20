@@ -9,7 +9,9 @@ import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class AuthService {
-  private prisma = new PrismaClient();
+  private prisma = new PrismaClient({
+    accelerateUrl: process.env.PRISMA_ACCELERATE_URL || 'https://accelerate.prisma.io',
+  });
 
   constructor(private readonly jwtService: JwtService) {}
 
