@@ -1,5 +1,5 @@
 // modules/auth/auth.service.ts
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
@@ -31,7 +31,7 @@ export class AuthService {
     return {
       userId: user.id,
       username: user.username,
-      roles: user.roles || [],
+      roles: user.roles ? user.roles.split(',') : [],
     };
   }
 
@@ -40,7 +40,7 @@ export class AuthService {
    * @param user 用户信息
    * @returns JWT access token
    */
-  async login(user: { userId: number; username: string; roles: string[] }) {
+  login(user: { userId: number; username: string; roles: string[] }) {
     const payload = {
       sub: user.userId,
       username: user.username,
@@ -58,21 +58,25 @@ export class AuthService {
    * @param password 密码（明文）
    * @param roles 角色数组
    */
-  async register(username: string, password: string, roles: string[] = ['user']) {
+  async register(
+    username: string,
+    password: string,
+    roles: string[] = ['user'],
+  ) {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const newUser = await this.prisma.user.create({
       data: {
         username,
         password: hashedPassword,
-        roles,
+        roles: roles.join(','),
       },
     });
 
     return {
       userId: newUser.id,
       username: newUser.username,
-      roles: newUser.roles,
+      roles: newUser.roles ? newUser.roles.split(',') : [],
     };
   }
 }

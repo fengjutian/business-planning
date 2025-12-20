@@ -14,7 +14,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: any) {
+  validate(payload: { sub: number; username: string; roles?: string[] }) {
     /**
      * payload 通常结构：
      * {
@@ -24,7 +24,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
      * }
      */
 
-    if (!payload || !payload.sub) {
+    if (!payload?.sub) {
       throw new UnauthorizedException('Invalid token payload');
     }
 
@@ -32,7 +32,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     return {
       userId: payload.sub,
       username: payload.username,
-      roles: payload.roles || [],
+      roles: payload.roles ?? [],
     };
   }
 }
