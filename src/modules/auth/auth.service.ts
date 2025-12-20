@@ -1,23 +1,75 @@
 // modules/auth/auth.service.ts
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { PrismaClient } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class AuthService {
-  constructor(private jwtService: JwtService) {}
+  private prisma = new PrismaClient();
 
-  // 模拟验证用户
+  constructor(private readonly jwtService: JwtService) {}
+
+  /**
+   * 验证用户账号密码
+   * @param username 用户名
+   * @param password 密码（明文）
+   * @returns 用户信息或 null
+   */
   async validateUser(username: string, password: string) {
-    if (username === 'admin' && password === '123456') {
-      return { userId: 1, username: 'admin', roles: ['admin'] };
-    }
-    return null;
+    const user = await this.prisma.user.findUnique({ where: { username } });
+
+    if (!user) return null;
+
+    const passwordValid = await bcrypt.compare(password, user.password);
+    if (!passwordValid) return null;
+
+    // 返回给 JWT payload 使用
+    return {
+      userId: user.id,
+      username: user.username,
+      roles: user.roles || [],
+    };
   }
 
-  async login(user: any) {
-    const payload = { username: user.username, sub: user.userId, roles: user.roles };
+  /**
+   * 登录生成 JWT
+   * @param user 用户信息
+   * @returns JWT access token
+   */
+  async login(user: { userId: number; username: string; roles: string[] }) {
+    const payload = {
+      sub: user.userId,
+      username: user.username,
+      roles: user.roles,
+    };
+
     return {
       access_token: this.jwtService.sign(payload),
+    };
+  }
+
+  /**
+   * 注册用户
+   * @param username 用户名
+   * @param password 密码（明文）
+   * @param roles 角色数组
+   */
+  async register(username: string, password: string, roles: string[] = ['user']) {
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const newUser = await this.prisma.user.create({
+      data: {
+        username,
+        password: hashedPassword,
+        roles,
+      },
+    });
+
+    return {
+      userId: newUser.id,
+      username: newUser.username,
+      roles: newUser.roles,
     };
   }
 }
