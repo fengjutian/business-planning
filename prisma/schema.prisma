@@ -13,7 +13,6 @@ datasource db {
   provider = "mysql"
 }
 
-// prisma/schema.prisma
 model User {
   id       Int    @id @default(autoincrement())
   username String @unique

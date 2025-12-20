@@ -4,6 +4,9 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 
+// import * as PrismaPkg from '@prisma/client';
+// const { PrismaClient } = PrismaPkg;
+
 @Injectable()
 export class AuthService {
   private prisma = new PrismaClient();
